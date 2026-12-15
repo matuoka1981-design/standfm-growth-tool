@@ -1,0 +1,704 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>スタエフ成長ツール</title>
+<meta name="iine-app" content="1">
+<style>
+  :root {
+    --bg: #f6f4f1; --card: #ffffff; --ink: #1f1d1a; --sub: #6f6a63; --line: #e6e1da;
+    --accent: #d9485f; --accent-soft: #fbe9ec; --ok: #23865b; --ok-soft: #e4f4ec;
+    --warn: #b7791f; --warn-soft: #fbf1df; --mute: #8c867e; --mute-soft: #f0ede8;
+    --bad: #c0392b; --bad-soft: #fbe6e3; --info: #2f6fb3; --info-soft: #e5eef8;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif; font-size: 15px; line-height: 1.6; }
+  header { display: flex; align-items: center; gap: 14px; padding: 18px 28px; border-bottom: 1px solid var(--line); background: var(--card); }
+  header h1 { font-size: 18px; margin: 0; letter-spacing: .02em; }
+  .pill { font-size: 12px; padding: 3px 10px; border-radius: 999px; background: var(--mute-soft); color: var(--sub); }
+  .pill.run { background: var(--accent-soft); color: var(--accent); }
+  .pill.dry { background: var(--info-soft); color: var(--info); }
+  main { display: grid; grid-template-columns: 380px 1fr; gap: 22px; padding: 22px 28px 60px; max-width: 1320px; margin: 0 auto; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; padding: 16px; } header { padding: 14px 16px; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
+  .card + .card { margin-top: 18px; }
+  h2 { font-size: 15px; margin: 0 0 14px; }
+  h3 { font-size: 13px; color: var(--sub); font-weight: 600; margin: 18px 0 8px; }
+  h3:first-of-type { margin-top: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 999px; padding: 5px 12px;
+    font-size: 13px; cursor: pointer; font-family: inherit; }
+  .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .chip .x { margin-left: 6px; opacity: .7; }
+  .addrow { display: flex; gap: 6px; margin-top: 8px; }
+  input[type=text], input[type=number] { font: inherit; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; background: #fff; color: var(--ink); }
+  input[type=text] { flex: 1; min-width: 0; }
+  input[type=number] { width: 80px; text-align: right; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px dashed var(--line); }
+  .row:last-child { border-bottom: 0; }
+  .row label { font-size: 14px; }
+  .row small { display: block; color: var(--sub); font-size: 12px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg button { border: 0; background: #fff; padding: 5px 10px; font: inherit; font-size: 13px; cursor: pointer; color: var(--sub); }
+  .seg button.on { background: var(--ink); color: #fff; }
+  button.btn { font: inherit; border-radius: 10px; padding: 10px 16px; border: 1px solid var(--line); background: #fff; cursor: pointer; font-weight: 600; }
+  button.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.btn:disabled { opacity: .45; cursor: default; }
+  .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .saved { font-size: 12px; color: var(--ok); margin-left: 8px; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+  .stat { background: var(--bg); border-radius: 10px; padding: 12px 14px; }
+  .stat b { font-size: 26px; display: block; line-height: 1.2; }
+  .stat span { font-size: 12px; color: var(--sub); }
+  .bar { height: 8px; background: var(--mute-soft); border-radius: 99px; overflow: hidden; margin: 6px 0 2px; }
+  .bar i { display: block; height: 100%; background: var(--accent); width: 0; transition: width .4s; }
+  .phase { background: var(--bg); border-radius: 10px; padding: 10px 14px; font-size: 14px; margin: 14px 0; }
+  .phase.login { background: var(--warn-soft); color: #6b4a12; }
+  .target { border: 1px solid var(--line); border-radius: 12px; margin-top: 12px; overflow: hidden; }
+  .target-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 10px 14px; background: var(--bg); }
+  .target-h b { font-size: 14px; }
+  .target-h span { font-size: 12px; color: var(--sub); }
+  .ep { display: grid; grid-template-columns: 92px 1fr auto; gap: 10px; padding: 9px 14px; border-top: 1px solid var(--line); align-items: start; }
+  .ep a { color: var(--ink); text-decoration: none; font-weight: 600; font-size: 14px; }
+  .ep a:hover { text-decoration: underline; }
+  .ep .meta { font-size: 12px; color: var(--sub); }
+  .ep .likes { font-size: 13px; color: var(--sub); white-space: nowrap; text-align: right; }
+  .badge { font-size: 11px; font-weight: 700; border-radius: 6px; padding: 3px 7px; text-align: center; white-space: nowrap; }
+  .s-checking { background: var(--info-soft); color: var(--info); }
+  .s-planned { background: var(--warn-soft); color: var(--warn); }
+  .s-liked { background: var(--ok-soft); color: var(--ok); }
+  .s-already { background: var(--mute-soft); color: var(--sub); }
+  .s-skipped { background: var(--mute-soft); color: var(--mute); }
+  .s-failed { background: var(--bad-soft); color: var(--bad); }
+  .ep.skipped a { color: var(--mute); font-weight: 400; }
+  .empty { color: var(--sub); font-size: 14px; padding: 8px 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  td { padding: 7px 4px; border-top: 1px solid var(--line); vertical-align: top; }
+  td a { color: var(--ink); }
+  td.when { color: var(--sub); white-space: nowrap; width: 1%; }
+  .note { font-size: 12px; color: var(--sub); margin-top: 10px; }
+  .toggle { display: flex; align-items: center; gap: 6px; }
+  .ext { font-size: 12px; padding: 3px 10px; border-radius: 999px; margin-left: auto; }
+  .ext.on { background: var(--ok-soft); color: var(--ok); }
+  .ext.off { background: var(--bad-soft); color: var(--bad); }
+  .guide { border: 2px solid var(--accent); }
+  .guide ol { margin: 0; padding-left: 22px; }
+  .guide li { margin: 8px 0; }
+  .guide code { background: var(--bg); border-radius: 6px; padding: 2px 6px; font-size: 13px; word-break: break-all; }
+  .guide .copy { font-size: 12px; padding: 3px 8px; margin-left: 6px; }
+  nav.tabs { display: flex; gap: 4px; margin-left: 10px; }
+  nav.tabs button { font: inherit; font-size: 14px; border: 0; background: transparent; padding: 7px 14px; border-radius: 8px; cursor: pointer; color: var(--sub); font-weight: 600; }
+  nav.tabs button.on { background: var(--ink); color: #fff; }
+  .tabpane[hidden] { display: none !important; }
+  .wide { display: block; padding: 22px 28px 60px; max-width: 1320px; margin: 0 auto; }
+  .two { display: grid; grid-template-columns: 380px 1fr; gap: 22px; }
+  @media (max-width: 900px) { .two { grid-template-columns: 1fr; } .wide { padding: 16px; } nav.tabs { margin-left: 0; } header { flex-wrap: wrap; } }
+  .stats.four { grid-template-columns: repeat(4, 1fr); }
+  @media (max-width: 700px) { .stats, .stats.four { grid-template-columns: repeat(2, 1fr); } }
+  .delta { font-size: 13px; font-weight: 700; margin-left: 6px; }
+  .delta.up { color: var(--ok); } .delta.zero { color: var(--mute); }
+  .eprow { display: grid; grid-template-columns: 1fr 200px 110px; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); align-items: center; }
+  .eprow:first-child { border-top: 0; }
+  .eprow a { color: var(--ink); font-weight: 600; text-decoration: none; font-size: 14px; }
+  .eprow a:hover { text-decoration: underline; }
+  .eprow .meta { font-size: 12px; color: var(--sub); }
+  .hbar { height: 10px; background: var(--mute-soft); border-radius: 99px; overflow: hidden; }
+  .hbar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+  .num { text-align: right; font-size: 13px; white-space: nowrap; }
+  .num b { font-size: 16px; }
+  @media (max-width: 700px) { .eprow { grid-template-columns: 1fr 90px; } .eprow .hbarcell { display: none; } }
+  .cmt { border-top: 1px solid var(--line); padding: 10px 0; font-size: 14px; }
+  .cmt:first-child { border-top: 0; }
+  .cmt .who { font-weight: 700; }
+  .cmt .meta { font-size: 12px; color: var(--sub); }
+  .tag { display: inline-block; font-size: 11px; font-weight: 700; border-radius: 6px; padding: 2px 7px; margin-left: 6px; vertical-align: 1px; }
+  .tag.ok { background: var(--ok-soft); color: var(--ok); }
+  .tag.warn { background: var(--warn-soft); color: var(--warn); }
+  .tag.info { background: var(--info-soft); color: var(--info); }
+  .tag.mute { background: var(--mute-soft); color: var(--sub); }
+  button.small { font: inherit; font-size: 12px; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--line); background: #fff; cursor: pointer; font-weight: 600; }
+  button.small.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.small:disabled { opacity: .45; cursor: default; }
+  textarea { font: inherit; width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; resize: vertical; color: var(--ink); background: #fff; }
+  .notice { background: var(--info-soft); color: #1f4a78; border-radius: 10px; padding: 12px 14px; font-size: 13px; }
+  .draft { border: 1px solid var(--line); border-radius: 12px; margin-top: 14px; overflow: hidden; }
+  .draft.posted { opacity: .55; }
+  .draft-h { padding: 10px 14px; background: var(--bg); display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; justify-content: space-between; }
+  .draft-h a { color: var(--ink); font-weight: 700; text-decoration: none; }
+  .draft-h a:hover { text-decoration: underline; }
+  .draft-b { padding: 10px 14px; }
+  .opt { margin-top: 10px; }
+  .opt .lab { font-size: 12px; color: var(--sub); font-weight: 700; margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center; }
+  .liked-row { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
+  .liked-row:first-child { border-top: 0; }
+  .liked-row a { color: var(--ink); text-decoration: none; font-weight: 600; }
+  .liked-row .meta { font-size: 12px; color: var(--sub); }
+  .busy { background: var(--warn-soft); color: #6b4a12; border-radius: 10px; padding: 10px 14px; font-size: 14px; margin-top: 12px; }
+  .err { background: var(--bad-soft); color: var(--bad); border-radius: 10px; padding: 10px 14px; font-size: 14px; margin-top: 12px; }
+  .daytable td { text-align: right; } .daytable td:first-child { text-align: left; }
+  .daytable th { font-size: 12px; color: var(--sub); font-weight: 600; text-align: right; padding: 4px; } .daytable th:first-child { text-align: left; }
+  .upd { background: #1f6feb; color: #fff; }
+  .upd div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; max-width: 1320px; margin: 0 auto; padding: 10px 32px; font-size: 14px; }
+  .upd button { margin-left: auto; background: #fff; color: #1f6feb; font-weight: 700; border: 0; border-radius: 999px; padding: 6px 16px; cursor: pointer; font-size: 14px; }
+  .upd button:disabled { opacity: .6; cursor: default; }
+  @media (max-width: 900px) { .upd div { padding: 10px 16px; } .upd button { margin-left: 0; } }
+  .promo { background: linear-gradient(90deg, #d9485f, #e8774a); }
+  .promo a { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; max-width: 1320px; margin: 0 auto;
+    padding: 12px 28px; color: #fff; text-decoration: none; font-size: 14px; }
+  .promo b { font-size: 15px; }
+  .promo .go { margin-left: auto; background: #fff; color: #d9485f; font-weight: 700; border-radius: 999px; padding: 6px 16px; white-space: nowrap; }
+  .promo a:hover .go { background: #fff3f0; }
+  @media (max-width: 900px) { .promo a { padding: 10px 16px; } .promo .go { margin-left: 0; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>スタエフ成長ツール</h1>
+  <nav class="tabs" id="tabs">
+    <button data-tab="like" class="on">いいね回り</button>
+    <button data-tab="analytics">分析</button>
+    <button data-tab="comments">コメント</button>
+  </nav>
+  <span id="pill" class="pill">待機中</span>
+  <span id="ext" class="ext off">Chrome 拡張機能：未接続</span>
+</header>
+<div class="upd" id="upd" hidden><div><span id="updMsg"></span><button id="updGo">更新する</button></div></div>
+<div class="promo">
+  <a href="https://noujiru-marketing.com/onsei" target="_blank" rel="noopener">
+    <span>📣 <b>スタエフをもっと伸ばしたい人へ</b>　このツールは「脳汁マーケティング研究所」から生まれました。配信そのものを伸ばしたいなら、参加してみるのもいいかも。</span>
+    <span class="go">研究所をのぞいてみる →</span>
+  </a>
+</div>
+<main class="tabpane" id="tab-like">
+  <section>
+    <div class="card">
+      <h2>どこを回るか</h2>
+      <h3>カテゴリ（押して選ぶ）</h3>
+      <div class="chips" id="cats"></div>
+
+      <h3>タグ</h3>
+      <div class="chips" id="tags"></div>
+      <div class="addrow"><input type="text" id="tagIn" placeholder="例：副業"><button class="btn" id="tagAdd">追加</button></div>
+
+      <h3>検索ワード</h3>
+      <div class="chips" id="searches"></div>
+      <div class="addrow"><input type="text" id="searchIn" placeholder="例：朝活"><button class="btn" id="searchAdd">追加</button></div>
+
+      <h3>放送・チャンネルのアドレス</h3>
+      <div class="row support"><label>「脳汁どぱぁラジオ」も応援する<small>このツールを作った人のチャンネル。毎回いちばん最初に、新しい放送へいいねします</small></label><input type="checkbox" id="support"></div>
+      <div class="chips" id="others"></div>
+      <div class="addrow"><input type="text" id="otherIn" placeholder="https://stand.fm/channels/…"><button class="btn" id="otherAdd">追加</button></div>
+    </div>
+
+    <div class="card">
+      <h2>どんな放送にいいねするか</h2>
+      <div class="row"><label>メンバー限定の放送を除く</label><input type="checkbox" id="members"></div>
+      <div class="row"><label>いいねが少ない放送だけ<small>この数より多い放送は除く（0 = 制限なし）</small></label><span><input type="number" id="maxLikes" min="0"> 件以下</span></div>
+      <div class="row"><label>新しい放送だけ<small>配信からこの日数以内（0 = 制限なし）</small></label><span><input type="number" id="maxAge" min="0"> 日以内</span></div>
+    </div>
+
+    <div class="card">
+      <h2>量とペース</h2>
+      <div class="row"><label>1日の上限</label><span><input type="number" id="daily" min="1" max="50"> 件</span></div>
+      <div class="row"><label>カテゴリ・タグ 1 つあたり</label><span><input type="number" id="perDisc" min="1" max="20"> 件</span></div>
+      <div class="row"><label>いいねの間隔</label>
+        <span class="seg" id="wait"><button data-v="slow">ゆっくり</button><button data-v="normal">ふつう</button><button data-v="fast">はやめ</button></span></div>
+      <div style="margin-top:14px"><button class="btn" id="save">設定を保存</button><span class="saved" id="savedMsg"></span></div>
+      <p class="note">はじめは 1日10件くらいがおすすめです。知らない人にまとめていいねするほど、機械的に見えやすくなります。</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="card guide" id="setup" style="display:none">
+      <h2>はじめに：あなたの stand.fm チャンネルを教えてください</h2>
+      <p style="margin:0 0 10px;font-size:14px">自分のチャンネルのアドレスを貼って「決定」を押してください。<br>
+      <span id="chWhy">自分の放送にいいねしないようにするのに使います。</span></p>
+      <div class="addrow"><input type="text" id="chIn" placeholder="https://stand.fm/channels/…"><button class="btn primary" id="chSave">決定</button></div>
+      <p class="note">アドレスの見つけ方：stand.fm のアプリで自分のチャンネルを開き、「共有」→「リンクをコピー」。ウェブなら自分のチャンネルのページのアドレスです。</p>
+      <div class="note" id="chMsg"></div>
+    </div>
+    <div class="card" id="chLine" style="display:none;padding:12px 20px;font-size:14px">
+      自分のチャンネル：<b id="chTitle"></b> <button class="small" id="chChange" style="margin-left:6px">変える</button>
+    </div>
+
+    <div class="card guide" id="guide" style="display:none">
+      <h2>はじめに：Chrome に拡張機能を入れる（1回だけ）</h2>
+      <p style="margin:0 0 8px;font-size:14px">いいねは、stand.fm にログイン済みの<b>普段の Chrome</b>で押します。そのための拡張機能を入れてください。<br>
+      お試し（押さずに確認）は、入れなくても使えます。</p>
+      <ol>
+        <li>この画面を <b>Google Chrome</b> で開いていることを確かめる（いま別のブラウザなら、このアドレスを Chrome に貼って開く）</li>
+        <li>Chrome のアドレス欄に <code>chrome://extensions</code> と入れて開く <button class="btn copy" data-copy="chrome://extensions">コピー</button></li>
+        <li>右上の「<b>デベロッパー モード</b>」をオンにする</li>
+        <li>左上の「<b>パッケージ化されていない拡張機能を読み込む</b>」を押し、次のフォルダを選ぶ<br>
+          <code id="extPath"></code> <button class="btn copy" id="extCopy" data-copy="">コピー</button><br>
+          <small style="color:var(--sub)">（このツールのフォルダの中の「chrome-extension」フォルダ）</small></li>
+        <li>この画面に戻って再読み込みする。右上が「つながっています」になれば完了</li>
+      </ol>
+      <p style="margin:10px 0 0;font-size:13px;color:var(--sub)">普段の Chrome で stand.fm にログインしておいてください（Google 連携のままで大丈夫です）。</p>
+    </div>
+
+    <div class="card">
+      <div class="stats">
+        <div class="stat"><span>今日のいいね</span><b id="today">0</b><div class="bar"><i id="todayBar"></i></div><span id="todayOf">上限 10 件</span></div>
+        <div class="stat"><span>今回</span><b id="runDone">–</b><span id="runMode">まだ動かしていません</span></div>
+        <div class="stat"><span>これまでの合計</span><b id="total">0</b><span>同じ放送には二度と押しません</span></div>
+      </div>
+      <div class="btns">
+        <button class="btn" id="dryBtn">お試し（押さずに確認）</button>
+        <button class="btn" id="oneBtn">1件だけ本番</button>
+        <button class="btn primary" id="runBtn">いいね回りを始める</button>
+        <button class="btn" id="stopBtn">止める</button>
+      </div>
+      <div class="phase" id="phase">設定を選んで「お試し」を押すと、どの放送にいいねするかが下に出ます。</div>
+      <div id="targets"></div>
+    </div>
+
+    <div class="card">
+      <h2>これまでにいいねした放送</h2>
+      <div id="recent"></div>
+    </div>
+  </section>
+</main>
+
+<div class="tabpane wide" id="tab-analytics" hidden>
+  <div class="card">
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between">
+      <div><h2 style="margin:0" id="aTitle">自分のチャンネルの分析</h2><div class="note" id="aWhen" style="margin-top:4px"></div></div>
+      <button class="btn" id="aRun">いま集め直す</button>
+    </div>
+    <div class="phase" id="aPhase" style="display:none"></div>
+    <div class="stats four" id="aStats" style="margin-top:16px"></div>
+    <p class="note">数字は、毎日はじめに画面を開いたとき自動で集めます。2日目からは「前回からいくつ増えたか」も出ます。再生数とフォロワー数は stand.fm が外に出していないため、ここでは見られません（アプリの「分析」で見られます）。</p>
+  </div>
+  <div class="two" style="margin-top:18px">
+    <section>
+      <div class="card"><h2>コメントをくれた人</h2><div id="aPeople"></div></div>
+      <div class="card"><h2>毎日の動き</h2><div id="aDays"></div>
+        <p class="note">「付けた」はいいね回りで付けた数、「受け取った」は自分の放送（記録している分）のいいねが前回から増えた数です。</p></div>
+    </section>
+    <section>
+      <div class="card"><h2>放送ごと（新しい順）</h2><div id="aEps"></div></div>
+      <div class="card"><h2>まだ返事していないコメント</h2><div id="aUnreplied"></div></div>
+    </section>
+  </div>
+</div>
+
+<div class="tabpane wide" id="tab-comments" hidden>
+  <div class="two">
+    <section>
+      <div class="notice">stand.fm は<b>ウェブからはコメントできません</b>（アプリだけ）。ここで Claude が放送の中身に合わせた下書きを作るので、<b>コピーして、スマホの stand.fm アプリで貼り付けて投稿</b>してください。Mac と iPhone が同じ Apple ID なら、Mac でコピーしたものを iPhone でそのまま貼れます。</div>
+
+      <div class="card" style="margin-top:18px">
+        <h2>Claude のキー</h2>
+        <div id="keyBox"></div>
+      </div>
+
+      <div class="card">
+        <h2>放送のアドレスから作る</h2>
+        <input type="text" id="cUrl" placeholder="https://stand.fm/episodes/…" style="width:100%">
+        <textarea id="cHint" rows="3" placeholder="（任意）聞いて感じたことのメモ。あると、より自分の言葉に近くなります" style="margin-top:8px"></textarea>
+        <div style="margin-top:8px"><button class="btn primary" id="cMake">下書きを作る</button></div>
+      </div>
+
+      <div class="card">
+        <h2>書き方の設定</h2>
+        <div style="font-size:13px;color:var(--sub);margin-bottom:4px">自分の紹介（Claude に伝えるだけ。コメントには入りません）</div>
+        <textarea id="sMe" rows="2" placeholder="例：朝活と子育ての話をしている〇〇です（空欄なら、チャンネル名から作ります）"></textarea>
+        <div class="row"><label>口調</label><span class="seg" id="sTone"><button data-v="friendly">親しみやすく</button><button data-v="polite">丁寧に</button></span></div>
+        <div class="row"><label>長さ</label><span class="seg" id="sLen"><button data-v="short">短め</button><button data-v="medium">ふつう</button></span></div>
+        <div class="row"><label>自分の番組に一言ふれる<small>おすすめは「オフ」（宣伝に見えやすいため）</small></label><input type="checkbox" id="sPromo"></div>
+        <div class="row"><label>コメント欄での自分の名前<small>返事したコメントを見分けるのに使います</small></label><input type="text" id="sName" placeholder="例：〇〇" style="max-width:140px"></div>
+        <div style="margin-top:10px"><button class="btn" id="sSave">設定を保存</button><span class="saved" id="sSaved"></span></div>
+      </div>
+    </section>
+    <section>
+      <div id="cBusy" class="busy" style="display:none"></div>
+      <div id="cErr" class="err" style="display:none"></div>
+      <div class="card" style="margin-top:0">
+        <h2>下書き</h2>
+        <div id="cDrafts"></div>
+      </div>
+      <div class="card">
+        <h2>いいねした放送から作る</h2>
+        <div id="cLiked"></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+
+<script>
+const $ = (id) => document.getElementById(id);
+let S = null;          // 設定
+let dirty = false;
+
+const STATUS = {
+  checking: ["確認中", "s-checking"], planned: ["いいね予定", "s-planned"], liked: ["いいねした", "s-liked"],
+  already: ["いいね済み", "s-already"], skipped: ["対象外", "s-skipped"], failed: ["失敗", "s-failed"],
+};
+
+function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+// よく知っているチャンネルは、アドレスではなく名前で見せる
+const KNOWN = { "https://stand.fm/channels/6a7b4668a2c414cbbab7898b": "脳汁どぱぁラジオ（おすすめ）" };
+
+function renderChannel() {
+  const has = !!S.my_channel_id;
+  $("setup").style.display = has ? "none" : "";
+  $("chLine").style.display = has ? "" : "none";
+  $("chTitle").textContent = S.channel_title || S.my_channel_id;
+  $("extPath").textContent = S.ext_path;
+  $("extCopy").dataset.copy = S.ext_path;
+}
+$("chChange").onclick = () => { $("setup").style.display = ""; $("chLine").style.display = "none"; $("chIn").focus(); };
+$("chSave").onclick = async () => {
+  $("chSave").disabled = true; $("chMsg").textContent = "チャンネルを確かめています…";
+  const r = await post("/api/channel", { url: $("chIn").value });
+  $("chSave").disabled = false;
+  if (!r.ok) { $("chMsg").textContent = r.message; $("chMsg").style.color = "var(--bad)"; return; }
+  $("chMsg").textContent = ""; $("chIn").value = "";
+  S = r.settings; renderSettings();
+};
+$("chIn").addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) $("chSave").click(); });
+
+function renderSettings() {
+  renderChannel();
+  const g = S.show_growth !== false;
+  $("chWhy").textContent = g ? "自分の放送にいいねしないようにするのと、「分析」で数字を集めるのに使います。" : "自分の放送にいいねしないようにするのに使います。";
+  document.querySelectorAll('#tabs button[data-tab="analytics"], #tabs button[data-tab="comments"]').forEach(b => b.hidden = !g);
+  $("cats").innerHTML = S.all_categories.map(c =>
+    `<button class="chip ${S.categories.includes(c) ? "on" : ""}" data-c="${esc(c)}">${esc(c)}</button>`).join("");
+  const list = (key, prefix) => S[key].map((t, i) =>
+    `<button class="chip on" data-k="${key}" data-i="${i}">${prefix}${esc(t)}<span class="x">×</span></button>`).join("")
+    || `<span class="empty">なし</span>`;
+  $("tags").innerHTML = list("tags", "#");
+  $("searches").innerHTML = list("searches", "");
+  $("others").innerHTML = S.others.map((t, i) => {
+    const name = KNOWN[t.replace(/\/$/, "")];
+    return `<button class="chip on" data-k="others" data-i="${i}" title="${esc(t)}">${esc(name || t)}<span class="x">×</span></button>`;
+  }).join("") || `<span class="empty">なし</span>`;
+  $("support").checked = S.support_creator !== false;
+  $("members").checked = S.skip_members_only;
+  $("maxLikes").value = S.max_likes;
+  $("maxAge").value = S.max_age_days;
+  $("daily").value = S.daily_limit;
+  $("perDisc").value = S.episodes_per_discovery;
+  document.querySelectorAll("#wait button").forEach(b => b.classList.toggle("on", b.dataset.v === S.wait));
+}
+
+function markDirty() { dirty = true; $("savedMsg").textContent = "未保存"; $("savedMsg").style.color = "var(--warn)"; }
+
+document.addEventListener("click", (e) => {
+  const c = e.target.closest("#cats .chip");
+  if (c) { const n = c.dataset.c; S.categories = S.categories.includes(n) ? S.categories.filter(x => x !== n) : [...S.categories, n]; renderSettings(); markDirty(); }
+  const r = e.target.closest(".chip[data-k]");
+  if (r) { S[r.dataset.k].splice(+r.dataset.i, 1); renderSettings(); markDirty(); }
+  const w = e.target.closest("#wait button");
+  if (w) { S.wait = w.dataset.v; renderSettings(); markDirty(); }
+});
+function addTo(key, input, clean) {
+  const v = clean($(input).value.trim());
+  if (v && !S[key].includes(v)) { S[key].push(v); renderSettings(); markDirty(); }
+  $(input).value = "";
+}
+$("tagAdd").onclick = () => addTo("tags", "tagIn", v => v.replace(/^[#＃]+/, ""));
+$("searchAdd").onclick = () => addTo("searches", "searchIn", v => v);
+$("otherAdd").onclick = () => addTo("others", "otherIn", v => v);
+[["tagIn", "tagAdd"], ["searchIn", "searchAdd"], ["otherIn", "otherAdd"]].forEach(([i, b]) =>
+  $(i).addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) $(b).click(); }));
+["support", "members", "maxLikes", "maxAge", "daily", "perDisc"].forEach(id => $(id).addEventListener("input", markDirty));
+
+async function save() {
+  S.support_creator = $("support").checked;
+  S.skip_members_only = $("members").checked;
+  S.max_likes = +$("maxLikes").value || 0;
+  S.max_age_days = +$("maxAge").value || 0;
+  S.daily_limit = +$("daily").value || 10;
+  S.episodes_per_discovery = +$("perDisc").value || 5;
+  const r = await fetch("/api/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(S) }).then(r => r.json());
+  if (r.ok) { S = r.settings; renderSettings(); dirty = false; $("savedMsg").textContent = "保存しました"; $("savedMsg").style.color = "var(--ok)"; }
+  else { $("savedMsg").textContent = r.message || "保存できませんでした"; $("savedMsg").style.color = "var(--bad)"; }
+  return r.ok;
+}
+$("save").onclick = save;
+
+async function run(mode) {
+  if (dirty && !(await save())) return;
+  if (mode === "test1" && !confirm("本番で 1 件だけいいねを押します。普段の Chrome の裏のタブで放送が開き、押したら閉じます。よろしいですか？")) return;
+  if (mode === "real" && !confirm(`本番を始めます。1日の上限 ${S.daily_limit} 件まで、実際にいいねを押します。よろしいですか？`)) return;
+  const r = await fetch("/api/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode }) }).then(r => r.json());
+  if (!r.ok) { alert(r.message); if (mode !== "dry") $("guide").style.display = ""; }
+  poll();
+}
+$("dryBtn").onclick = () => run("dry");
+$("oneBtn").onclick = () => run("test1");
+$("runBtn").onclick = () => run("real");
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-copy]");
+  if (!b) return;
+  try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = "コピーしました"; }
+  catch { b.textContent = "手で選んでコピーしてください"; }
+  setTimeout(() => b.textContent = "コピー", 2000);
+});
+$("stopBtn").onclick = () => fetch("/api/stop", { method: "POST" }).then(poll);
+
+function renderStatus(st) {
+  const p = st.progress;
+  const live = st.running;
+  $("dryBtn").disabled = $("oneBtn").disabled = $("runBtn").disabled = live;
+  $("stopBtn").disabled = !live;
+  $("save").disabled = live;
+  $("today").textContent = st.today;
+  $("todayOf").textContent = `上限 ${st.limit} 件`;
+  $("todayBar").style.width = Math.min(100, st.today / Math.max(1, st.limit) * 100) + "%";
+  $("total").textContent = st.total;
+  const ext = $("ext");
+  ext.textContent = st.ext_connected ? "Chrome 拡張機能：つながっています" : "Chrome 拡張機能：未接続";
+  ext.className = "ext " + (st.ext_connected ? "on" : "off");
+  $("guide").style.display = st.ext_connected ? "none" : "";
+
+  const pill = $("pill");
+  if (live && p) { pill.textContent = p.mode === "dry" ? "お試し中" : "いいね回り中"; pill.className = "pill " + (p.mode === "dry" ? "dry" : "run"); }
+  else { pill.textContent = "待機中"; pill.className = "pill"; }
+
+  if (p) {
+    $("runDone").textContent = p.done;
+    $("runMode").textContent = p.mode === "dry" ? "件をいいね予定（お試し）" : "件いいねした";
+    const phase = $("phase");
+    phase.textContent = live ? p.phase : (p.result || p.phase);
+    phase.classList.toggle("login", live && p.phase.startsWith("ログイン待ち"));
+    $("targets").innerHTML = (p.targets || []).map(t => {
+      const eps = t.episodes.map(e => {
+        const [label, cls] = STATUS[e.status] || [e.status, ""];
+        const likes = e.likes == null ? "" : (e.likes_after != null && e.likes_after !== e.likes ? `♡ ${e.likes} → ${e.likes_after}` : `♡ ${e.likes}`);
+        const meta = [e.channel, e.date, e.note].filter(Boolean).map(esc).join("　·　");
+        return `<div class="ep ${e.status}"><span class="badge ${cls}">${label}</span>
+          <div><a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.title || e.url)}</a><div class="meta">${meta}</div></div>
+          <div class="likes">${likes}</div></div>`;
+      }).join("");
+      return `<div class="target"><div class="target-h"><b>${esc(t.label)}</b><span>${esc(t.note || "")}</span></div>${eps}</div>`;
+    }).join("");
+  }
+
+  $("recent").innerHTML = st.recent.length
+    ? `<table>${st.recent.map(r => `<tr><td class="when">${esc(r.at.replace("T", " ").slice(5, 16))}</td>
+        <td><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title || r.url)}</a><div class="meta" style="color:var(--sub);font-size:12px">${esc(r.channel)}　·　${esc(r.target)}</div></td></tr>`).join("")}</table>`
+    : `<div class="empty">まだありません。</div>`;
+}
+
+let timer = null;
+async function poll() {
+  clearTimeout(timer);
+  try {
+    const st = await fetch("/api/status").then(r => r.json());
+    renderStatus(st);
+    timer = setTimeout(poll, st.running ? 1500 : 5000);
+  } catch { timer = setTimeout(poll, 5000); }
+}
+
+// ---------------- タブ ----------------
+let TAB = "like";
+function showTab(t) {
+  if (S && S.show_growth === false) t = "like";
+  TAB = t;
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
+  ["like", "analytics", "comments"].forEach(x => $("tab-" + x).hidden = x !== t);
+  try { localStorage.setItem("tab", t); } catch {}
+  if (t === "analytics") loadAnalytics();
+  if (t === "comments") loadComments();
+}
+$("tabs").addEventListener("click", e => { const b = e.target.closest("button[data-tab]"); if (b) showTab(b.dataset.tab); });
+
+const fmtDate = (iso) => { if (!iso) return ""; const d = new Date(iso); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+const fmtDur = (s) => s ? `${Math.max(1, Math.round(s / 60))}分` : "";
+const delta = (v) => v == null ? "" : `<span class="delta ${v > 0 ? "up" : "zero"}">${v > 0 ? "+" + v : "±0"}</span>`;
+async function post(url, body) {
+  return fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) }).then(r => r.json());
+}
+
+// ---------------- 分析 ----------------
+let A = null, aTimer = null;
+async function loadAnalytics() {
+  clearTimeout(aTimer);
+  try { A = await fetch("/api/analytics").then(r => r.json()); renderAnalytics(); } catch {}
+  if (A && A.running && TAB === "analytics") aTimer = setTimeout(loadAnalytics, 2000);
+}
+$("aRun").onclick = async () => { const r = await post("/api/analytics/run"); if (!r.ok) alert(r.message); loadAnalytics(); };
+
+function renderAnalytics() {
+  const st = A.status || {};
+  $("aRun").disabled = A.running;
+  const ph = $("aPhase");
+  if (A.running) { ph.style.display = ""; ph.textContent = (st.phase || "集めています") + "…"; }
+  else if (st.error) { ph.style.display = ""; ph.textContent = st.error; }
+  else ph.style.display = "none";
+  if (!A.has_data) {
+    $("aWhen").textContent = S && !S.my_channel_id ? "先に「いいね回り」タブの上で、自分のチャンネルを決めてください。" : A.running ? "はじめての集計中です（1分ほど）" : "まだ集めていません。「いま集め直す」を押してください。";
+    ["aStats", "aEps", "aPeople", "aDays", "aUnreplied"].forEach(id => $(id).innerHTML = "");
+    return;
+  }
+  $("aTitle").textContent = A.channel_title || "自分のチャンネルの分析";
+  $("aWhen").textContent = `最終更新 ${fmtDate(A.at)}` + (A.prev_date ? `（${A.prev_date.slice(5).replace("-", "/")} と比べています）` : "（前回の記録はまだありません）");
+  const T = A.totals;
+  $("aStats").innerHTML = `
+    <div class="stat"><span>直近 ${T.episodes} 話のいいね</span><b>${T.likes}${delta(T.likes_delta)}</b></div>
+    <div class="stat"><span>1話あたりのいいね</span><b>${T.avg_likes}</b></div>
+    <div class="stat"><span>コメント</span><b>${T.comments}${delta(T.comments_delta)}</b></div>
+    <div class="stat"><span>いいね回りで付けた（累計）</span><b>${T.given_total}</b></div>`;
+  const max = Math.max(1, ...A.episodes.map(e => e.likes || 0));
+  $("aEps").innerHTML = A.episodes.map(e => `
+    <div class="eprow">
+      <div><a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.title)}</a>
+        <div class="meta">${esc(fmtDate(e.published_at))}　·　${esc(fmtDur(e.duration_s))}</div></div>
+      <div class="hbarcell"><div class="hbar"><i style="width:${(e.likes || 0) / max * 100}%"></i></div></div>
+      <div class="num">♡ <b>${e.likes ?? "–"}</b>${delta(e.likes_delta)}<br><span style="color:var(--sub)">コメント ${e.comment_count}${delta(e.comments_delta)}</span></div>
+    </div>`).join("") || `<div class="empty">放送が見つかりませんでした。</div>`;
+  $("aPeople").innerHTML = A.people.length ? A.people.map(p => `
+    <div class="cmt"><span class="who">${esc(p.name)}</span><span class="tag mute">${p.count} 件</span>
+      ${p.visited ? `<span class="tag ok" title="${esc(p.visited)}">いいね回りで訪ねた人かも</span>` : ""}
+      <div class="meta">${p.episodes.map(esc).join(" / ")}</div></div>`).join("") : `<div class="empty">まだコメントはありません。</div>`;
+  const days = (A.days || []).slice().reverse();
+  $("aDays").innerHTML = days.length ? `<table class="daytable"><tr><th>日付</th><th>付けた</th><th>受け取った</th></tr>${days.map(d =>
+    `<tr><td>${esc(d.date.slice(5).replace("-", "/"))}</td><td>${d.given}</td><td>${d.received_delta == null ? (d.received_total == null ? "–" : "記録開始") : "+" + d.received_delta}</td></tr>`).join("")}</table>` : `<div class="empty">まだありません。</div>`;
+  const un = [];
+  A.episodes.forEach(e => e.comments.forEach(c => { if (!c.replied) un.push({ e, c }); }));
+  $("aUnreplied").innerHTML = un.length ? un.map(({ e, c }, i) => `
+    <div class="cmt"><span class="who">${esc(c.name)}</span> <span class="meta">${esc(c.time)}</span>
+      <div style="white-space:pre-wrap">${esc(c.text)}</div>
+      <div class="meta" style="margin-top:2px">${esc(e.title)}</div>
+      <button class="small primary" style="margin-top:6px" data-reply="${i}">返事の下書きを作る</button></div>`).join("") : `<div class="empty">返事していないコメントはありません。</div>`;
+  $("aUnreplied").querySelectorAll("[data-reply]").forEach(b => b.onclick = () => {
+    const { e, c } = un[+b.dataset.reply];
+    showTab("comments");
+    makeDraft({ url: e.url, reply_to: { name: c.name, text: c.text } });
+  });
+}
+
+// ---------------- コメント ----------------
+let C = null;
+async function loadComments() {
+  try { C = await fetch("/api/comments").then(r => r.json()); renderComments(); } catch {}
+}
+function renderKey() {
+  $("keyBox").innerHTML = C.key_set
+    ? `<div style="font-size:14px"><span class="tag ok" style="margin-left:0">設定済み</span>　このパソコンの中だけに保存しています。<button class="small" id="keyChange" style="margin-left:6px">入れ直す</button></div>`
+    : `<div style="font-size:13px;color:var(--sub);margin-bottom:6px">Claude のキー（sk-ant- で始まる文字）を貼り付けて保存してください。このパソコンの中（フォルダの .env）にだけ保存します。</div>
+       <div class="addrow"><input type="password" id="keyIn" placeholder="sk-ant-…" autocomplete="off" style="flex:1;font:inherit;border:1px solid var(--line);border-radius:8px;padding:6px 10px"><button class="btn" id="keySave">保存</button></div>`;
+  if (C.key_set) $("keyChange").onclick = () => { C.key_set = false; renderKey(); };
+  else $("keySave").onclick = async () => {
+    const r = await post("/api/comments/key", { key: $("keyIn").value });
+    if (!r.ok) { alert(r.message); return; }
+    loadComments();
+  };
+}
+function renderSettingsC() {
+  const s = C.settings;
+  $("sMe").value = s.me; $("sPromo").checked = s.self_promo; $("sName").value = s.my_name || "";
+  document.querySelectorAll("#sTone button").forEach(b => b.classList.toggle("on", b.dataset.v === s.tone));
+  document.querySelectorAll("#sLen button").forEach(b => b.classList.toggle("on", b.dataset.v === s.length));
+}
+$("sTone").onclick = e => { const b = e.target.closest("button"); if (b) { C.settings.tone = b.dataset.v; renderSettingsC(); } };
+$("sLen").onclick = e => { const b = e.target.closest("button"); if (b) { C.settings.length = b.dataset.v; renderSettingsC(); } };
+$("sSave").onclick = async () => {
+  const r = await post("/api/comments/settings", { me: $("sMe").value, tone: C.settings.tone, length: C.settings.length, self_promo: $("sPromo").checked, my_name: $("sName").value });
+  if (r.ok) { C.settings = r.settings; renderSettingsC(); $("sSaved").textContent = "保存しました"; setTimeout(() => $("sSaved").textContent = "", 2500); }
+};
+function renderComments() {
+  renderKey();
+  if (!document.activeElement || !["sMe", "sName"].includes(document.activeElement.id)) renderSettingsC();
+  $("cLiked").innerHTML = C.liked.length ? C.liked.map((r, i) => `
+    <div class="liked-row"><div><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title || r.url)}</a>
+      <div class="meta">${esc(r.channel)}　·　${esc((r.at || "").slice(5, 16).replace("T", " "))} にいいね</div></div>
+      <button class="small ${r.drafted ? "" : "primary"}" data-liked="${i}">${r.drafted ? "もう一度作る" : "下書きを作る"}</button></div>`).join("")
+    : `<div class="empty">いいね回りでいいねした放送が、ここに並びます。</div>`;
+  $("cLiked").querySelectorAll("[data-liked]").forEach(b => b.onclick = () => makeDraft({ url: C.liked[+b.dataset.liked].url }));
+  $("cDrafts").innerHTML = C.drafts.length ? C.drafts.map(d => `
+    <div class="draft ${d.posted ? "posted" : ""}" data-id="${esc(d.id)}">
+      <div class="draft-h"><div><a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.title)}</a>
+        <span class="tag ${d.mode === "reply" ? "info" : "mute"}">${d.mode === "reply" ? "返事" : "コメント"}</span>
+        ${d.posted ? `<span class="tag ok">投稿した</span>` : ""}
+        ${d.material === "少ない" ? `<span class="tag warn">材料が少ない：聞いてから手直しを</span>` : ""}
+        <div class="meta" style="font-size:12px;color:var(--sub)">${esc(d.channel)}${d.reply_to ? `　·　${esc(d.reply_to.name)}さんへ：「${esc(d.reply_to.text.slice(0, 40))}」` : ""}</div></div>
+        <div class="btns"><button class="small" data-act="${d.posted ? "unposted" : "posted"}">${d.posted ? "未投稿に戻す" : "投稿した"}</button><button class="small" data-act="delete">消す</button></div></div>
+      <div class="draft-b">
+        ${d.basis ? `<div class="meta" style="font-size:12px;color:var(--sub)">手がかり：${esc(d.basis)}</div>` : ""}
+        ${d.drafts.map((x, j) => `<div class="opt"><div class="lab"><span>案${j + 1}　${esc(x.style)}</span><button class="small" data-copyd="${j}">コピー</button></div>
+          <textarea rows="3" data-j="${j}">${esc(x.text)}</textarea></div>`).join("")}
+      </div></div>`).join("") : `<div class="empty">まだありません。下の「いいねした放送から作る」か、左の「放送のアドレスから作る」で作れます。</div>`;
+}
+$("cDrafts").addEventListener("click", async e => {
+  const card = e.target.closest(".draft"); if (!card) return;
+  const id = card.dataset.id;
+  const cp = e.target.closest("[data-copyd]");
+  if (cp) {
+    const ta = card.querySelector(`textarea[data-j="${cp.dataset.copyd}"]`);
+    try { await navigator.clipboard.writeText(ta.value); cp.textContent = "コピーしました"; }
+    catch { ta.select(); cp.textContent = "選んだので ⌘C で"; }
+    setTimeout(() => cp.textContent = "コピー", 2000);
+    return;
+  }
+  const act = e.target.closest("[data-act]");
+  if (act) {
+    if (act.dataset.act === "delete" && !confirm("この下書きを消しますか？")) return;
+    await post("/api/comments/update", { id, action: act.dataset.act });
+    loadComments();
+  }
+});
+$("cDrafts").addEventListener("change", e => {
+  const card = e.target.closest(".draft"); if (!card || e.target.tagName !== "TEXTAREA") return;
+  const texts = [...card.querySelectorAll("textarea")].map(t => t.value);
+  post("/api/comments/update", { id: card.dataset.id, action: "edit", texts });
+});
+$("cMake").onclick = () => { const url = $("cUrl").value.trim(); if (url) makeDraft({ url, hint: $("cHint").value }); };
+async function makeDraft(body) {
+  if (C && !C.key_set) { $("cErr").style.display = ""; $("cErr").textContent = "先に左の「Claude のキー」を入れてください。"; return; }
+  $("cErr").style.display = "none";
+  $("cBusy").style.display = ""; $("cBusy").textContent = "放送のページを読んで、Claude が下書きを書いています（30秒〜1分ほど）…";
+  document.querySelectorAll("#tab-comments button, #tab-analytics [data-reply]").forEach(b => b.disabled = true);
+  try {
+    const r = await post("/api/comments/draft", body);
+    if (!r.ok) { $("cErr").style.display = ""; $("cErr").textContent = r.message; }
+    else { $("cUrl").value = ""; $("cHint").value = ""; }
+  } catch { $("cErr").style.display = ""; $("cErr").textContent = "画面のサーバーにつながりませんでした。"; }
+  $("cBusy").style.display = "none";
+  document.querySelectorAll("#tab-comments button").forEach(b => b.disabled = false);
+  await loadComments();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+(async () => {
+  S = await fetch("/api/settings").then(r => r.json());
+  try { const t = localStorage.getItem("tab"); if (t && t !== "like") showTab(t); } catch {}
+  renderSettings();
+  poll();
+  checkUpdate();
+})();
+
+async function checkUpdate() {
+  try {
+    const u = await fetch("/api/update").then(r => r.json());
+    if (!u.available) return;
+    $("updMsg").innerHTML = `🎁 <b>新しい版（v${u.latest}）があります。</b>${u.notes ? esc(u.notes) + "　" : ""}押すと 1 分ほどで入れ替わります（設定や記録はそのまま）。`;
+    $("upd").hidden = false;
+  } catch {}
+}
+$("updGo").onclick = async () => {
+  $("updGo").disabled = true;
+  $("updMsg").textContent = "更新しています。この画面は自動で読み込み直します…";
+  let r;
+  try { r = await fetch("/api/update/apply", { method: "POST" }).then(r => r.json()); }
+  catch { r = { ok: false, message: "更新できませんでした。" }; }
+  if (!r.ok) { $("updMsg").textContent = r.message || "更新できませんでした。"; $("updGo").disabled = false; return; }
+  $("updMsg").textContent = r.message + " 開き直しています…";
+  await new Promise(res => setTimeout(res, 2500));
+  for (let i = 0; i < 60; i++) {
+    try { const ok = await fetch("/api/settings", { cache: "no-store" }); if (ok.ok) { location.reload(); return; } } catch {}
+    await new Promise(res => setTimeout(res, 1000));
+  }
+  $("updMsg").textContent = "開き直せませんでした。黒い画面を閉じて、もう一度ダブルクリックしてください。";
+};
+</script>
+</body>
+</html>

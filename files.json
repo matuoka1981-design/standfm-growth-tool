@@ -1,0 +1,19 @@
+{
+ "version": 3,
+ "notes": "遠隔アップデートに対応",
+ "files": [
+  "README.md",
+  "app.py",
+  "chrome-extension/background.js",
+  "chrome-extension/bridge.js",
+  "chrome-extension/manifest.json",
+  "growth.py",
+  "like_tool.py",
+  "requirements.txt",
+  "ui.html",
+  "updater.py",
+  "はじめに.txt",
+  "スタエフ成長ツール（Mac）.command",
+  "スタエフ成長ツール（Windows）.bat"
+ ]
+}
