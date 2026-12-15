@@ -17,6 +17,7 @@ import stat
 import subprocess
 import sys
 import time
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -40,7 +41,7 @@ def local_version() -> int | None:
 
 
 def _get(name: str, timeout: float = 15) -> bytes:
-    req = urllib.request.Request(RAW + name + f"?t={int(time.time())}",
+    req = urllib.request.Request(RAW + urllib.parse.quote(name) + f"?t={int(time.time())}",
                                  headers={"User-Agent": "standfm-growth-tool-updater"})
     with urllib.request.urlopen(req, timeout=timeout) as r:  # noqa: S310（固定の https のみ）
         return r.read()

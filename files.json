@@ -1,6 +1,6 @@
 {
- "version": 3,
- "notes": "遠隔アップデートに対応",
+ "version": 4,
+ "notes": "日本語の名前のファイルも更新できるように",
  "files": [
   "README.md",
   "app.py",
